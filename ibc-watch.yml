@@ -1,0 +1,23 @@
+name: IBC Watch refresh
+on:
+  schedule:
+    - cron: "30 2 * * *"     # 02:30 UTC = 08:00 IST, daily
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests beautifulsoup4
+      - run: python scrape_public.py
+        env: { OUTPUT: ibc_listings.json }
+      - run: |
+          git config user.name  "ibc-watch-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add ibc_listings.json
+          git commit -m "Daily IBBI refresh" || echo "no changes"
+          git push

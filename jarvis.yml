@@ -1,0 +1,28 @@
+name: Jarvis daily refresh
+on:
+  schedule:
+    - cron: "30 2 * * *"     # 02:30 UTC = 08:00 IST, daily
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests beautifulsoup4 pandas openpyxl
+      - name: Run pipeline
+        env:
+          CLIENT_MASTER: KCM_IBC_Client_Master.xlsx
+          OUTPUT: opportunities.json
+          SEEN_FILE: seen.json
+          ALERT_URL: ${{ secrets.ALERT_URL }}
+        run: python jarvis_pipeline.py
+      - run: |
+          git config user.name  "jarvis-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add opportunities.json seen.json
+          git commit -m "Daily refresh" || echo "no changes"
+          git push
